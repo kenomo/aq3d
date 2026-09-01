@@ -1,0 +1,7 @@
+#https://lightning.ai/docs/pytorch/stable/api/lightning.pytorch.callbacks.LearningRateMonitor.html
+
+learning_rate_monitor:
+  _target_: lightning.pytorch.callbacks.LearningRateMonitor
+  logging_interval: epoch  # Set to 'epoch' or 'step' as needed
+  log_momentum: false
+  log_weight_decay: false

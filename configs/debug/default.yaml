@@ -1,0 +1,38 @@
+# @package _global_
+
+# overwrite task name so debugging logs are stored in separate folder
+task_name: "debug"
+
+# disable callbacks and loggers during debugging
+callbacks: null
+logger: null
+
+extras:
+  ignore_warnings: false
+  enforce_tags: false
+
+# sets level of all command line loggers to 'DEBUG'
+# https://hydra.cc/docs/tutorials/basic/running_your_app/logging/
+hydra:
+  job_logging:
+    root:
+      level: DEBUG
+
+  # use this to also set hydra loggers to 'DEBUG'
+  # verbose: true
+
+trainer:
+  max_epochs: 10
+  # accelerator: cpu
+  # devices: 1
+  # detect_anomaly: true
+  num_sanity_val_steps: 0
+  check_val_every_n_epoch: 1
+
+data:
+  num_workers: 0
+  pin_memory: false
+  prefetch_factor: null
+  persistent_workers: false
+
+  batch_size: 2

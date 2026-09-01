@@ -1,0 +1,170 @@
+_target_: src.models.base_instance_former.BaseInstanceFormer
+
+in_features: ${data.features}
+mid_features: 128
+num_classes: ${data.num_classes}
+pool: "attn"
+
+ignore_label_idx: ${data.ignore_label_idx}
+grid_size: ${data.grid_size}
+
+
+backbone:
+  _target_: src.models.components.volt.volt_base.Volt
+  in_channels: ${model.in_features}
+  embed_dim: 768
+  depth: 12
+  num_heads: 12
+  mlp_ratio: 4
+  init_values: null
+  qk_norm: True
+  drop_path: 0.3
+  stride: 5
+  kernel_size: 5
+  increase_drop_path: True
+  decoder:
+    _target_: src.models.components.volt.decoder.Decoder
+    _partial_: True
+    out_channels: ${model.mid_features}
+pretrained:
+  - path: "weights/volt/volt-base-scannet200.pth"
+    from: "module.backbone"
+    to: "backbone"
+    state_dict_key: "state_dict"
+
+
+decoder:
+  _target_: src.models.components.aqtd.query_decoder.QueryDecoder
+  num_layer: 6
+  max_query: True
+  num_query_ratio: 0.6
+
+  query_init: "feat"
+  query_pos_init: "adaptive"
+
+  dropout_head: 0.1
+  dropout_layer: 0.2
+
+  cosine_classifier: True
+
+  refinement_cross_attention: True
+  refinement_cross_attention_layer_indices: [1, 3, 5]
+  
+  num_class: ${data.num_classes}
+  in_channel: ${model.mid_features}
+  d_model: 384
+  activation_fn:
+    _target_: torch.nn.ReLU
+    _partial_: True
+
+  refinement_cross_attention_layer:
+    _target_: src.models.components.aqtd.modules.CrossAttentionLayer
+    _partial_: True
+    nhead: 8
+    dropout: 0.0
+    rope:
+      _target_: src.models.components.modules.RoPE
+      theta: 100.0
+      head_split: [16, 16, 16]
+      grid_size: 0.05
+      max_grid_size: [512, 512, 256]
+
+  cross_attention_layer:
+    _target_: src.models.components.aqtd.modules.CrossAttentionLayer
+    _partial_: True
+    nhead: 8
+    dropout: 0.0
+    attn_mask_thres: 0.1
+    rope:
+      _target_: src.models.components.modules.RoPE
+      theta: 100.0
+      head_split: [16, 16, 16]
+      grid_size: 0.05
+      max_grid_size: [512, 512, 256]
+
+  self_attention_layer:
+    _target_: src.models.components.aqtd.modules.SelfAttentionLayer
+    _partial_: True
+    nhead: 8
+    dropout: 0.0
+    rope:
+      _target_: src.models.components.modules.RoPE
+      theta: 100.0
+      head_split: [16, 16, 16]
+      grid_size: 0.05
+      max_grid_size: [512, 512, 256]
+
+  ffn_layer:
+    _target_: src.models.components.modules.FFN
+    _partial_: True
+    hidden_dim: 1024
+    dropout: 0.0
+    activation_fn:
+      _target_: torch.nn.GELU
+      _partial_: True
+
+
+prediction:
+  adaptive_topk: True
+  score_thres: 0
+  npoint_thres: 100
+  use_score_pred: False
+  use_mask_score_pred: True
+  nms_spp: True
+  nms_spp_thres: 0.8
+  
+
+evaluator:
+  _target_: src.evaluation.instance.InstanceEvaluator
+  _partial_: True
+  min_region_sizes: [100]
+  num_workers: ${data.num_workers}
+
+
+criterion:
+  _target_: src.models.components.criterion.instance.Criterion
+  losses:
+    - "cls_ce_loss"
+    - "score_bce_loss"
+    - "mask_bce_loss"
+    - "mask_dice_loss"
+    - "center_loss"
+  loss_weight: 
+    - 0.2
+    - 0.05
+    - 1.0
+    - [1.0, 1.0, 1.0, 1.0, 1.0, 2.0]
+    - 1.0
+
+  non_object_weight: 0.5
+  num_class: ${data.num_classes}
+
+  score_loss_warmup_epochs: 16
+  tgt_score_thres: 0.25
+  cls_label_smoothing: 0.01
+  
+  matcher:
+    _target_: src.models.components.matcher.DirectMatcher
+    # class mask dice score center
+    cost_weight: [0.5, 1.0, 2.0, 0.0, 0.1]
+    use_score_pred: False
+    use_spatial_pred: True
+    match_all: True
+
+
+optimizer:
+  _target_: torch.optim.AdamW
+  _partial_: True
+  lr: 2e-4
+  weight_decay: 0.05
+  groups:
+    - name: "backbone.blocks"
+      lr: 1e-6
+      weight_decay: 0.1
+
+
+scheduler:
+  _target_: torch.optim.lr_scheduler.PolynomialLR
+  _partial_: True
+  power: 0.9
+  epochs: ${trainer.max_epochs}

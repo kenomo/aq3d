@@ -1,0 +1,6 @@
+_target_: src.callbacks.ema.EMAWeightAveraging
+decay: 0.9999
+use_buffers: true
+device: null
+update_every_n_steps: 1
+update_starting_at_step: 3000

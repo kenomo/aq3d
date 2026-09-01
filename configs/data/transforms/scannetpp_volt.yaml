@@ -1,0 +1,78 @@
+# @package data.transforms
+
+# Adapted from https://github.com/YilmazKadir/Volt/blob/main/configs/scannetpp/insseg-spformer-volt-B-0-base.py
+
+train:
+  - _target_: pointcept.datasets.transform.ShufflePoint
+
+  - _target_: pointcept.datasets.transform.SphereCrop
+    point_max: 1000000
+    mode: "random"
+
+  - _target_: pointcept.datasets.transform.CenterShift
+    apply_z: true
+  - _target_: pointcept.datasets.transform.RandomDropout
+    dropout_ratio: 0.2
+    dropout_application_ratio: 0.5
+  - _target_: pointcept.datasets.transform.RandomFlip
+    p: 0.5
+  - _target_: pointcept.datasets.transform.RandomRotate
+    angle: [-1, 1]
+    axis: "z"
+    center: [0, 0, 0]
+    p: 0.95
+  - _target_: pointcept.datasets.transform.RandomRotate
+    angle: [-0.04166, 0.04166]
+    axis: "x"
+    p: 0.95
+  - _target_: pointcept.datasets.transform.RandomRotate
+    angle: [-0.04166, 0.04166]
+    axis: "y"
+    p: 0.95
+  - _target_: pointcept.datasets.transform.RandomScale
+    scale: [0.8, 1.2]
+  - _target_: pointcept.datasets.transform.RandomShift
+    shift:
+      - [-0.5, 0.5]
+      - [-0.5, 0.5]
+      - [-0.5, 0.5]
+  
+  - _target_: pointcept.datasets.transform.ChromaticAutoContrast
+    p: 0.5
+    blend_factor: null
+  - _target_: pointcept.datasets.transform.ChromaticTranslation
+    p: 0.95
+    ratio: 0.1
+  - _target_: pointcept.datasets.transform.ChromaticJitter
+    p: 0.95
+    std: 0.05
+
+  - _target_: pointcept.datasets.transform.ElasticDistortion
+    distortion_params:
+      - [0.2, 0.4]
+      - [0.8, 1.6]
+
+  # "coord_rigid" is grid sampled -> used as a feature
+  - _target_: src.data.utils.transform.Copy
+    key: "coord"
+    to: "coord_rigid"
+  # "coord_full" is not grid_sampled -> used for center-/pos-related computations
+  - _target_: src.data.utils.transform.Copy
+    key: "coord"
+    to: "coord_full"
+  # "coord" goes through elastic distortion and is used to derive coord_grid
+
+  - _target_: pointcept.datasets.transform.SphereCrop
+    sample_rate: 0.6
+    mode: "random"
+  - _target_: pointcept.datasets.transform.NormalizeColor
+
+val:
+  - _target_: src.data.utils.transform.MeanCoord
+  - _target_: pointcept.datasets.transform.NormalizeColor
+
+  - _target_: src.data.utils.transform.Copy
+    key: "coord"
+    to: "coord_full"
+
+test: ${data.transforms.val}

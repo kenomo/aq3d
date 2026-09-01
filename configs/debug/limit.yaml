@@ -1,0 +1,12 @@
+# @package _global_
+
+# uses only x% of the training data and x% of validation/test data
+
+defaults:
+  - default
+
+trainer:
+  max_epochs: 500
+  limit_train_batches: 0.01
+  limit_val_batches: 0.05
+  limit_test_batches: 0.05

@@ -1,0 +1,14 @@
+# @package data
+
+_target_: src.data.datamodule.DataModule
+
+batch_size: 16
+train_batch_size: ${data.batch_size}
+val_batch_size: 1
+test_batch_size: 1
+
+ignore_label_idx: -1
+num_workers: 24
+pin_memory: true
+persistent_workers: true
+prefetch_factor: 2

@@ -1,0 +1,126 @@
+_target_: src.models.base_instance_former.BaseInstanceFormer
+
+in_features: ${data.features}
+mid_features: 32
+num_classes: ${data.num_classes}
+pool: "mean"
+
+ignore_label_idx: ${data.ignore_label_idx}
+grid_size: ${data.grid_size}
+
+
+backbone:
+  _target_: src.models.components.spunet.spunet.SpUNet
+  in_channels: ${model.in_features}
+  out_channels: ${model.mid_features}
+  blocks: 5
+  block_reps: 2
+  normalize_before: true
+  return_blocks: true
+pretrained:
+  - path: "weights/sstnet_pretrain.pth"
+    from: "input_conv"
+    to: "backbone.input_conv"
+    state_dict_key: "model"
+  - path: "weights/sstnet_pretrain.pth"
+    from: "unet"
+    to: "backbone.unet"
+    state_dict_key: "model"
+
+
+decoder:
+  _target_: src.models.components.maft_like.query_decoder.QueryDecoder
+  num_layer: 6
+  num_query: 400
+  num_class: ${data.num_classes}
+  in_channel: ${model.mid_features}
+  d_model: 256
+  activation_fn:
+    _target_: torch.nn.ReLU
+    _partial_: true
+
+  pos_encoder:
+    _target_: src.models.components.modules.AbsolutePositionalEncoder
+    _partial_: true
+    gauss_scale: 1.0
+
+  cross_attention_layer:
+    _target_: src.models.components.maft_like.modules.CrossAttentionLayer
+    _partial_: true
+    nhead: 8
+    dropout: 0.0
+    grid_size: 0.1
+    grid_n: 24
+    attn_mask_thres: 0.1
+
+  self_attention_layer:
+    _target_: src.models.components.maft_like.modules.SelfAttentionLayer
+    _partial_: true
+    nhead: 8
+    dropout: 0.0
+
+  ffn_layer:
+    _target_: src.models.components.modules.FFN
+    _partial_: true
+    hidden_dim: 1024
+    dropout: 0.0
+    activation_fn:
+      _target_: torch.nn.GELU
+      _partial_: true
+
+
+prediction:
+  topk_insts: 100
+  score_thres: 0
+  npoint_thres: 100
+  use_score_pred: True
+  use_score_pred_sigmoid: False
+  use_mask_score_pred: True
+
+
+evaluator:
+  _target_: src.evaluation.instance.InstanceEvaluator
+  _partial_: true
+  min_region_sizes: [100]
+  num_workers: ${data.num_workers}
+
+
+criterion:
+  _target_: src.models.components.criterion.instance.Criterion
+  losses:
+    - "cls_ce_loss"
+    - "score_mse_loss"
+    - "mask_bce_loss"
+    - "mask_dice_loss"
+    - "center_loss"
+  loss_weight: 
+    - 0.5
+    - 0.5
+    - 1.0
+    - [1.0, 1.0, 1.0, 1.0, 1.0, 4.0]
+    - 0.5
+  non_object_weight: 0.1
+  num_class: ${data.num_classes}
+  
+  tgt_score_thres: 0.5
+  cls_label_smoothing: 0.00
+
+  matcher:
+    _target_: src.models.components.matcher.HungarianMatcher
+    cost_weight: [0.5, 1.0, 1.0, 0.5, 0.5]
+    use_score_pred: False
+    use_spatial_pred: True
+
+
+optimizer:
+  _target_: torch.optim.AdamW
+  _partial_: true
+  lr: 0.0001
+  weight_decay: 0.05
+
+
+scheduler:
+  _target_: torch.optim.lr_scheduler.PolynomialLR
+  _partial_: true
+  power: 0.9
+  epochs: ${trainer.max_epochs}

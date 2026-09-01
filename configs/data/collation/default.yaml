@@ -1,0 +1,16 @@
+# @package data
+
+train_collation:
+  _target_: src.data.utils.point_collate.PointCollate
+  mode: "train"
+  ignore_label_idx: ${data.ignore_label_idx}
+
+val_collation:
+  _target_: src.data.utils.point_collate.PointCollate
+  mode: "val"
+  ignore_label_idx: ${data.ignore_label_idx}
+
+test_collation:
+  _target_: src.data.utils.point_collate.PointCollate
+  mode: "test"
+  ignore_label_idx: ${data.ignore_label_idx}

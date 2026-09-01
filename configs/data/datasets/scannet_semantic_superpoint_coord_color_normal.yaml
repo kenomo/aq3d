@@ -1,0 +1,53 @@
+# @package data
+
+grid_size: 0.02
+num_classes: 20
+features: 9
+
+base_dataset: &base_dataset
+  _target_: src.data.datasets.point_dataset.PointDataset
+  data_dir: ${paths.data_dir}/scannet/processed
+  task: "semantic_segmentation"
+
+train_dataset:
+  <<: *base_dataset
+  split: train
+  transforms: ${data.transforms.train}
+  collect_keys:
+    - "coord"
+    - "coord_grid"
+    - "label"
+    - "inverse"
+    - "superpoint"
+  feat_keys:
+    - "coord_rigid"
+    - "color"
+    - "normal"
+  index_valid_keys:
+    - "coord"
+    - "coord_grid"
+    - "color"
+    - "normal"
+    - "label"
+    - "superpoint"
+
+val_dataset:
+  <<: *base_dataset
+  split: val
+  transforms: ${data.transforms.val}
+  collect_keys:
+    - "coord"
+    - "coord_grid"
+    - "label"
+    - "inverse"
+    - "superpoint"
+  feat_keys:
+    - "coord"
+    - "color"
+    - "normal"
+  grid_pool_mean_index_keys:
+    - "coord"
+    - "color"
+    - "normal"
+
+test_dataset: null

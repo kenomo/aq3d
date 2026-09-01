@@ -1,0 +1,263 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+            
+        {
+            "name": "Current file",
+            "type": "debugpy",
+            "request": "launch",
+            "console": "integratedTerminal",
+            "python": "/opt/conda/bin/python",
+            "cwd": "${workspaceFolder}",
+            "program": "${file}",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+            },
+            "justMyCode": false
+        },
+
+
+        {
+            "name": "SpUNet Train",
+            "type": "debugpy",
+            "request": "launch",
+            "console": "integratedTerminal",
+            "python": "/opt/conda/bin/python",
+            "cwd": "${workspaceFolder}",
+            "program": "src/train.py",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}",
+                "CUDA_LAUNCH_BLOCKING": "1",
+                "TORCH_USE_CUDA_DSA": "1"
+            },
+            "args": [
+                // "debug=default",
+                "debug=limit",
+                "data/datasets=scannet_semantic_coord_color_normal",
+                "data/transforms=scannet_spformer_like",
+                "model=spunet",
+            ],
+            "justMyCode": false
+        },
+        {
+            "name": "SpUNet Superpoint Train",
+            "type": "debugpy",
+            "request": "launch",
+            "console": "integratedTerminal",
+            "python": "/opt/conda/bin/python",
+            "cwd": "${workspaceFolder}",
+            "program": "src/train.py",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}",
+                "CUDA_LAUNCH_BLOCKING": "1",
+                "TORCH_USE_CUDA_DSA": "1"
+            },
+            "args": [
+                // "debug=default",
+                "debug=limit",
+                "data/datasets=scannet_semantic_superpoint_coord_color_normal",
+                "data/transforms=scannet_spformer_like",
+                "model=spunet_superpoint",
+            ],
+            "justMyCode": false
+        },
+
+
+        {
+            "name": "SPFormer-like Train",
+            "type": "debugpy",
+            "request": "launch",
+            "console": "integratedTerminal",
+            "python": "/opt/conda/bin/python",
+            "cwd": "${workspaceFolder}",
+            "program": "src/train.py",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}",
+                "CUDA_LAUNCH_BLOCKING": "1",
+                "TORCH_USE_CUDA_DSA": "1"
+            },
+            "args": [
+                // "debug=default",
+                "debug=limit",
+                "data/datasets=scannet_instance_coord_color_normal",
+                "data/transforms=scannet_spformer_like",
+                "model=spformer_like",
+            ],
+            "justMyCode": false
+        },
+
+
+        {
+            "name": "MAFT-like Train",
+            "type": "debugpy",
+            "request": "launch",
+            "console": "integratedTerminal",
+            "python": "/opt/conda/bin/python",
+            "cwd": "${workspaceFolder}",
+            "program": "src/train.py",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}",
+                "CUDA_LAUNCH_BLOCKING": "1",
+                "TORCH_USE_CUDA_DSA": "1"
+            },
+            "args": [
+                // "debug=default",
+                "debug=limit",
+                "data/datasets=scannet_instance_coord_color_normal",
+                "data/transforms=scannet_spformer_like",
+                "model=maft_like",
+            ],
+            "justMyCode": false
+        },
+
+
+        {
+            "name": "Relation3D-like Train",
+            "type": "debugpy",
+            "request": "launch",
+            "console": "integratedTerminal",
+            "python": "/opt/conda/bin/python",
+            "cwd": "${workspaceFolder}",
+            "program": "src/train.py",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}",
+                "CUDA_LAUNCH_BLOCKING": "1",
+                "TORCH_USE_CUDA_DSA": "1"
+            },
+            "args": [
+                // "debug=default",
+                "debug=limit",
+                "data/datasets=scannet_instance_coord_color_normal",
+                "data/transforms=scannet_spformer_like",
+                "model=relation3d_like",
+                "data.train_dataset.instance_keys=['spatials','spgtindices']",
+                "data.val_dataset.instance_keys=['spatials','spgtindices']",
+            ],
+            "justMyCode": false
+        },
+
+
+        {
+            "name": "AQ3D ScanNetV2 Train",
+            "type": "debugpy",
+            "request": "launch",
+            "console": "integratedTerminal",
+            "python": "/opt/conda/bin/python",
+            "cwd": "${workspaceFolder}",
+            "program": "src/train.py",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}",
+                "CUDA_LAUNCH_BLOCKING": "1",
+                "TORCH_USE_CUDA_DSA": "1"
+            },
+            "args": [
+                // "debug=default",
+                "debug=limit",
+                "data/datasets=scannet_instance_coord_color_normal",
+                "data/transforms=scannet_spformer_like",
+                "model=aqtd_scannet",
+            ],
+            "justMyCode": false
+        },
+
+
+        {
+            "name": "AQ3D ScanNet200 Train",
+            "type": "debugpy",
+            "request": "launch",
+            "console": "integratedTerminal",
+            "python": "/opt/conda/bin/python",
+            "cwd": "${workspaceFolder}",
+            "program": "src/train.py",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}",
+                "CUDA_LAUNCH_BLOCKING": "1",
+                "TORCH_USE_CUDA_DSA": "1"
+            },
+            "args": [
+                // "debug=default",
+                "debug=limit",
+                "data/datasets=scannet200_instance_coord_color_normal",
+                "data/transforms=scannet_spformer_like",
+                "model=aqtd_scannet200",
+            ],
+            "justMyCode": false
+        },
+
+
+        {
+            "name": "AQ3D ScanNet++V2 Train",
+            "type": "debugpy",
+            "request": "launch",
+            "console": "integratedTerminal",
+            "python": "/opt/conda/bin/python",
+            "cwd": "${workspaceFolder}",
+            "program": "src/train.py",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}",
+                "CUDA_LAUNCH_BLOCKING": "1",
+                "TORCH_USE_CUDA_DSA": "1"
+            },
+            "args": [
+                // "debug=default",
+                "debug=limit",
+                "data/datasets=scannetpp_instance_coord_color_normal",
+                "data/transforms=scannetpp_spformer_like",
+                "model=aqtd_scannetpp",
+            ],
+            "justMyCode": false
+        },
+
+
+        {
+            "name": "AQ3D Volt ScanNet200 Train",
+            "type": "debugpy",
+            "request": "launch",
+            "console": "integratedTerminal",
+            "python": "/opt/conda/bin/python",
+            "cwd": "${workspaceFolder}",
+            "program": "src/train.py",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}",
+                "CUDA_LAUNCH_BLOCKING": "1",
+                "TORCH_USE_CUDA_DSA": "1"
+            },
+            "args": [
+                // "debug=default",
+                "debug=limit",
+                "data/datasets=scannet200_instance_color_normal",
+                "data/transforms=scannet_spformer_like",
+                "model=aqtd_volt_scannet200",
+            ],
+            "justMyCode": false
+        },
+
+
+        {
+            "name": "AQ3D Volt ScanNet++V2 Train",
+            "type": "debugpy",
+            "request": "launch",
+            "console": "integratedTerminal",
+            "python": "/opt/conda/bin/python",
+            "cwd": "${workspaceFolder}",
+            "program": "src/train.py",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}",
+                "CUDA_LAUNCH_BLOCKING": "1",
+                "TORCH_USE_CUDA_DSA": "1"
+            },
+            "args": [
+                // "debug=default",
+                "debug=limit",
+                "data/datasets=scannetpp_instance_color_normal",
+                "data/transforms=scannetpp_volt",
+                "model=aqtd_volt_scannetpp",
+            ],
+            "justMyCode": false
+        },
+
+    ]
+}

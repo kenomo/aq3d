@@ -1,0 +1,73 @@
+# @package data
+
+grid_size: 0.02
+num_classes: 18
+features: 9 
+
+base_dataset: &base_dataset
+  _target_: src.data.datasets.point_dataset.PointDataset
+  data_dir: ${paths.data_dir}/scannet/processed
+  task: "instance_segmentation"
+  instance_keys:
+    - "spatials"
+
+train_dataset:
+  <<: *base_dataset
+  split: train
+  transforms: ${data.transforms.train}
+  collect_keys:
+    - "coord_full"
+    - "coord_grid"
+    - "superpoint"
+    - "instance_data"
+    - "inverse"
+  feat_keys:
+    - "coord_rigid"
+    - "color"
+    - "normal"
+  index_valid_keys:
+    - "color"
+    - "coord"
+    - "coord_rigid"
+    - "coord_full"
+    - "superpoint"
+    - "instance"
+    - "label"
+    - "normal"
+
+val_dataset:
+  <<: *base_dataset
+  split: val
+  transforms: ${data.transforms.val}
+  collect_keys:
+    - "coord_full"
+    - "coord_grid"
+    - "superpoint"
+    - "instance_data"
+    - "inverse"
+  feat_keys:
+    - "coord"
+    - "color"
+    - "normal"
+  grid_pool_mean_index_keys:
+    - "color"
+    - "coord"
+    - "normal"
+
+test_dataset:
+  <<: *base_dataset
+  split: test
+  transforms: ${data.transforms.test}
+  collect_keys:
+    - "coord_full"
+    - "coord_grid"
+    - "superpoint"
+    - "inverse"
+  feat_keys:
+    - "coord"
+    - "color"
+    - "normal"
+  grid_pool_mean_index_keys:
+    - "color"
+    - "coord"
+    - "normal"

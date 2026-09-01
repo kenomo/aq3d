@@ -1,0 +1,28 @@
+# @package data
+
+train_dataloader:
+  _target_: torch.utils.data.DataLoader
+  shuffle: true
+  pin_memory: ${data.pin_memory}
+  num_workers: ${data.num_workers}
+  batch_size: ${data.train_batch_size}
+  persistent_workers: ${data.persistent_workers}
+  prefetch_factor: ${data.prefetch_factor}
+
+val_dataloader:
+  _target_: torch.utils.data.DataLoader
+  shuffle: false
+  pin_memory: ${data.pin_memory}
+  num_workers: ${data.num_workers}
+  batch_size: ${data.val_batch_size}
+  persistent_workers: ${data.persistent_workers}
+  prefetch_factor: ${data.prefetch_factor}
+
+test_dataloader:
+  _target_: torch.utils.data.DataLoader
+  shuffle: false
+  pin_memory: ${data.pin_memory}
+  num_workers: ${data.num_workers}
+  batch_size: ${data.test_batch_size}
+  persistent_workers: ${data.persistent_workers}
+  prefetch_factor: ${data.prefetch_factor}

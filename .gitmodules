@@ -1,0 +1,6 @@
+[submodule "datasets/scannet/ScanNet"]
+	path = datasets/scannet/ScanNet
+	url = https://github.com/ScanNet/ScanNet.git
+[submodule "src/libs/pointcept"]
+	path = src/libs/pointcept
+	url = https://github.com/Pointcept/Pointcept.git

@@ -1,0 +1,47 @@
+# @package data.transforms
+
+train:
+  - _target_: pointcept.datasets.transform.ShufflePoint
+  - _target_: src.data.utils.transform.MeanCoord
+  - _target_: src.data.utils.transform.NormalizeColor
+    min: -1.0
+    max: 1.0
+  
+  - _target_: src.data.utils.transform.SingleChromaticJitter
+    std: 0.1
+    
+  - _target_: src.data.utils.spformer.transform.CoordAugmentation
+
+  # "coord_rigid" is grid sampled -> used as a feature
+  - _target_: src.data.utils.transform.Copy
+    key: "coord"
+    to: "coord_rigid"
+  # "coord_full" is not grid_sampled -> used for center-/pos-related computations
+  - _target_: src.data.utils.transform.Copy
+    key: "coord"
+    to: "coord_full"
+  # "coord" goes through elastic distortion and is used to derive coord_grid
+
+  - _target_: src.data.utils.spformer.transform.ElasticDistortion
+    distortion_params: [6, 40]
+    grid_size: 0.02
+  - _target_: src.data.utils.spformer.transform.ElasticDistortion
+    distortion_params: [20, 160]
+    grid_size: 0.02
+
+  - _target_: src.data.utils.transform.MeanCoord
+  - _target_: src.data.utils.spformer.transform.Crop
+    spatial_shape: 10.0
+    point_max: 250000
+
+val:
+  - _target_: src.data.utils.transform.MeanCoord
+  - _target_: src.data.utils.transform.NormalizeColor
+    min: -1.0
+    max: 1.0
+
+  - _target_: src.data.utils.transform.Copy
+    key: "coord"
+    to: "coord_full"
+
+test: ${data.transforms.val}

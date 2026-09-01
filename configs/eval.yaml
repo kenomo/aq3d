@@ -1,0 +1,38 @@
+# @package _global_
+
+defaults:
+  - data: default
+  - data/dataloaders: default
+  - data/datasets: default
+  - data/collation: default
+  - data/transforms: default
+  - model: ???
+  - logger: null
+  - trainer: default
+  - paths: default
+  - extras: default
+  - hydra: default
+  - _self_
+
+task_name: "eval"
+model:
+  test_is_validation: True
+
+  test_write_dict: False
+  test_write_prediction: False
+  test_write_path: ${paths.output_dir}/prediction/
+
+  test_export_scannet: False
+  test_export_scannetpp: False
+  test_export_path: ${paths.output_dir}/submission/
+
+trainer:
+  float32_matmul_precision: "highest"
+  num_sanity_val_steps: 0
+
+tags: ["dev"]
+
+# passing checkpoint path is necessary for evaluation
+ckpt_path: ???
+
+seed: 1999

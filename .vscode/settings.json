@@ -1,0 +1,7 @@
+{
+    "python.analysis.extraPaths": [
+        "/workspace/src/libs/pointcept"
+    ],
+    
+    "git.autorefresh": true,
+}
