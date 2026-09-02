@@ -136,7 +136,7 @@
 We provide a ready-to-use [Dockerfile](docker/Dockerfile) with all required dependencies (CUDA 12.8, PyTorch 2.7.1, spconv, FlashAttention, Pointcept, segmentator, etc.) together with a matching [devcontainer configuration](.devcontainer/devcontainer.json) for VS Code. If you have the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) and the NVIDIA Container Toolkit installed, simply open the repository in VS Code and select **"Reopen in Container"** — this builds the image and drops you into a fully configured, GPU-enabled environment. Alternatively, build and run the image manually:
 ```bash
 docker build -t aq3d -f docker/Dockerfile .
-docker run --gpus all --ipc=host -v $(pwd):/workspace -it bash
+docker run --gpus all --ipc=host -v "$(pwd)":/workspace -w /workspace -it aq3d bash
 ```
 If you prefer a native (non-Docker) setup, install the Python dependencies listed in `requirements.txt` (or `requirements_frozen.txt` for the exact, pinned versions we used) yourself, alongside the system/CUDA libraries listed in the Dockerfile.
 
