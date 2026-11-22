@@ -66,10 +66,18 @@ class RoPE(nn.Module):
 
 
 class CosineClassifier(nn.Module):
-    def __init__(self, in_features, out_features, scale=20.0):
+    def __init__(self, 
+                 in_features, 
+                 out_features, 
+                 scale=20.0,
+                 scale_trainable=False):
         super().__init__()
         self.weight = nn.Parameter(torch.Tensor(out_features, in_features))
-        self.scale = scale
+        if scale_trainable:
+            self.scale = nn.Parameter(torch.tensor(float(scale)))
+        else:
+            self.scale = scale
+
         nn.init.xavier_uniform_(self.weight)
 
     def forward(self, x):
@@ -107,7 +115,6 @@ class AbsolutePositionalEncoder(nn.Module):
 
 
 class FFN(nn.Module):
-
     def __init__(
         self, 
         d_model=256, 

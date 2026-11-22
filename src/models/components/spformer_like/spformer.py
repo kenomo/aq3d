@@ -11,13 +11,11 @@ class SPFormer(BaseInstancePrediction):
         self,
         backbone,
         decoder: QueryDecoder,
-        in_features: int,
         pool: str = "mean",
         **kwargs: Any
     ) -> None:
         super().__init__(**kwargs)
 
-        self.in_features = in_features
         self.pool = pool
         
         self.backbone = backbone

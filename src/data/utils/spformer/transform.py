@@ -1,7 +1,5 @@
 import numpy as np
 import math
-import scipy.interpolate as interpolate
-import scipy.ndimage as ndimage
 
 from pointcept.datasets.transform import index_operator
 
@@ -28,42 +26,6 @@ class CoordAugmentation(object):
             data_dict["coord"] = np.matmul(data_dict["coord"], m)
             if "normal" in data_dict:
                 data_dict["normal"] = np.matmul(data_dict["normal"], m)
-        return data_dict
-    
-    
-class ElasticDistortion(object):
-    def __init__(self, distortion_params=[6, 40], grid_size=0.0):
-        self.distortion_params = distortion_params
-        self.grid_size = grid_size
-
-    def __call__(self, data_dict):
-        """Elastic distortion (from point group, SPFormer)
-        """
-        
-        xyz = data_dict["coord"].copy()
-        xyz /= self.grid_size
-        
-        blur0 = np.ones((3, 1, 1)).astype('float32') / 3
-        blur1 = np.ones((1, 3, 1)).astype('float32') / 3
-        blur2 = np.ones((1, 1, 3)).astype('float32') / 3
-
-        bb = (np.abs(xyz).max(0).astype(np.int32) // self.distortion_params[0] + 3).astype(np.int32)
-        noise = [np.random.randn(bb[0], bb[1], bb[2]).astype('float32') for _ in range(3)]
-        noise = [ndimage.filters.convolve(n, blur0, mode='constant', cval=0) for n in noise]
-        noise = [ndimage.filters.convolve(n, blur1, mode='constant', cval=0) for n in noise]
-        noise = [ndimage.filters.convolve(n, blur2, mode='constant', cval=0) for n in noise]
-        noise = [ndimage.filters.convolve(n, blur0, mode='constant', cval=0) for n in noise]
-        noise = [ndimage.filters.convolve(n, blur1, mode='constant', cval=0) for n in noise]
-        noise = [ndimage.filters.convolve(n, blur2, mode='constant', cval=0) for n in noise]
-        ax = [np.linspace(-(b - 1) * self.distortion_params[0], (b - 1) * self.distortion_params[0], b) for b in bb]
-        interp = [interpolate.RegularGridInterpolator(ax, n, bounds_error=0, fill_value=0) for n in noise]
-
-        def g(xyz_):
-            return np.hstack([i(xyz_)[:, None] for i in interp])
-
-        xyz = xyz + g(xyz) * self.distortion_params[1]
-
-        data_dict["coord"] = xyz * self.grid_size
         return data_dict
 
 

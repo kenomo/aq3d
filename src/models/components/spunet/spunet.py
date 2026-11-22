@@ -210,6 +210,8 @@ class SpUNet(nn.Module):
         )
         
         x = self.input_conv(x)
-        x, _ = self.unet(x)
+        x = self.unet(x)
+        if isinstance(x, tuple):
+            x = x[0]
         x = self.output_layer(x)
         return x.features

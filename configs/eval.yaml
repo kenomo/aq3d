@@ -18,6 +18,8 @@ task_name: "eval"
 model:
   test_is_validation: True
 
+  load_ema: False
+
   test_write_dict: False
   test_write_prediction: False
   test_write_path: ${paths.output_dir}/prediction/

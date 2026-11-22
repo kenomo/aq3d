@@ -22,12 +22,10 @@ train:
     to: "coord_full"
   # "coord" goes through elastic distortion and is used to derive coord_grid
 
-  - _target_: src.data.utils.spformer.transform.ElasticDistortion
-    distortion_params: [6, 40]
-    grid_size: 0.02
-  - _target_: src.data.utils.spformer.transform.ElasticDistortion
-    distortion_params: [20, 160]
-    grid_size: 0.02
+  - _target_: src.data.utils.transform.ElasticDistortion
+    distortion_params: [0.12, 0.8]
+  - _target_: src.data.utils.transform.ElasticDistortion
+    distortion_params: [0.4, 3.2]
 
   - _target_: src.data.utils.transform.MeanCoord
   - _target_: src.data.utils.spformer.transform.Crop

@@ -8,6 +8,8 @@ base_dataset: &base_dataset
   _target_: src.data.datasets.point_dataset.PointDataset
   data_dir: ${paths.data_dir}/scannet/processed200
   task: "instance_segmentation"
+  ignore_label_idx: ${data.ignore_label_idx}
+  grid_size: ${data.grid_size}
   instance_keys:
     - "spatials"
 

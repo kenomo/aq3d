@@ -79,10 +79,7 @@ class DataModule(LightningDataModule):
         # Things to do on 1 GPU/TPU (not on every GPU/TPU in DDP).
         # Download data, pre-process, split, save to disk, etc...
 
-        hydra.utils.instantiate(self.train_dataset_cfg, split="train", prepare=True)
-        hydra.utils.instantiate(self.val_dataset_cfg, split="val", prepare=True)
-        hydra.utils.instantiate(self.test_dataset_cfg, split="test", prepare=True)
-
+        # nothing to prepare: the datasets are preprocessed offline (see `datasets/`)
         pass
 
     def setup(self, stage: Optional[str] = None):
@@ -90,7 +87,7 @@ class DataModule(LightningDataModule):
         # Load data, set variables, etc...
 
         # stage fit is used for training and validation; or None specified
-        if stage == "fit" or stage is None:
+        if stage in ("fit", "validate") or stage is None:
 
             # instantiate datasets
             self.train_dataset = hydra.utils.instantiate(self.train_dataset_cfg)

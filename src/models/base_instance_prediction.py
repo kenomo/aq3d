@@ -40,11 +40,8 @@ class BaseInstancePrediction(BaseModuleInstance):
             labels = pred_labels[b]
             masks = pred_masks[b]
             
-            if self.prediction_cfg.get("global", True):
-                # remove background class [num_queries, num_classes + 1] -> [num_queries, num_classes]
-                scores = F.softmax(labels, dim=-1)[:, :-1]
-            else:
-                scores = F.softmax(labels, dim=-1)
+            # class probabilities without the "no object" column: [num_queries, num_classes + 1] -> [num_queries, num_classes]
+            scores = F.softmax(labels, dim=-1)[:, :-1]
             
             # pred_scores[b] is of shape [num_queries, 1]
             if self.prediction_cfg.get("use_score_pred", True) and pred_scores is not None:

@@ -15,7 +15,6 @@ class QueryDecoder(nn.Module):
         self,
         num_layer=6,
         num_query=100,
-        num_query_ratio=0.6,
         num_class=18,
         in_channel=32,
         d_model=256,
@@ -35,7 +34,6 @@ class QueryDecoder(nn.Module):
         
         self.num_layer = num_layer
         self.num_query = num_query
-        self.num_query_ratio = num_query_ratio
         self.d_model = d_model
         
         assert query_init in ["zero", "learned"], "Unknown query initialization"
@@ -93,8 +91,6 @@ class QueryDecoder(nn.Module):
         for n, p in self.named_parameters():
             if "out_cls" in n or "out_score" in n or "out_center" in n or "feat_proj" in n or "query_pos.weight" in n:
                 continue
-            if "rel_pos_q_table" in n or "rel_pos_k_table" in n or "rel_pos_v_table" in n:
-                nn.init.xavier_uniform_(p, gain=1.1)
             if p.dim() > 1:
                 nn.init.xavier_uniform_(p)
         nn.init.constant_(self.query_pos_delta_head.layers[-1].weight.data, 0)
@@ -273,7 +269,7 @@ class QueryDecoder(nn.Module):
         
         for layer_i, (feats_batched, query_norm, query_pos_norm) in enumerate(zip(feats_batched_i, query_norm_i, query_pos_norm_i)):
             
-            if not self.training and layer_i < self.num_layer - 1:
+            if not self.training and layer_i < self.num_layer:
                 continue
             
             feats = []

@@ -49,7 +49,7 @@ class PointDataset(BaseDataset):
         if set(self.keys) & set(["instance", "instance_data"]):
             data_dict["instance"]  = data[:, 10].astype(np.int32)
         
-        if set(self.keys) & set(["superpoint"]):
+        if set(self.keys) & set(["superpoint"]) and self.data[index].get("filepath_spps") is not None:
             data_dict["superpoint"] = np.load(str(self.data_dir / self.data[index]["filepath_spps"]), allow_pickle=True).astype(np.int32)
         
         

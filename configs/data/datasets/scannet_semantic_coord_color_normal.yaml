@@ -8,6 +8,8 @@ base_dataset: &base_dataset
   _target_: src.data.datasets.point_dataset.PointDataset
   data_dir: ${paths.data_dir}/scannet/processed
   task: "semantic_segmentation"
+  ignore_label_idx: ${data.ignore_label_idx}
+  grid_size: ${data.grid_size}
 
 train_dataset:
   <<: *base_dataset
@@ -24,6 +26,7 @@ train_dataset:
     - "normal"
   index_valid_keys:
     - "coord"
+    - "coord_rigid"
     - "coord_grid"
     - "color"
     - "normal"

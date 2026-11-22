@@ -1,18 +1,20 @@
 _target_: src.models.semantic_segmentation.SemanticSegmentation
 
-in_features: ${data.features}
+
 out_features: 32
 num_classes: ${data.num_classes}
 ignore_label_idx: ${data.ignore_label_idx}
 
+
 backbone:
   _target_: src.models.components.spunet.spunet.SpUNet
-  in_channels: ${model.in_features}
+  in_channels: ${data.features}
   out_channels: ${model.out_features}
   blocks: 5
   block_reps: 2
   normalize_before: true
   return_blocks: true
+
 
 criterion:
   _target_: src.models.components.loss.SequentialWeightedCriterias
@@ -23,6 +25,7 @@ criterion:
       ignore_index: ${data.ignore_label_idx}
       mode: "multiclass"
 
+
 optimizer: 
   _target_: torch.optim.SGD
   _partial_: true
@@ -30,6 +33,7 @@ optimizer:
   weight_decay: 0.0001
   momentum: 0.9
   nesterov: true
+
 
 scheduler:
   _target_: torch.optim.lr_scheduler.OneCycleLR

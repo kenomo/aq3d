@@ -27,10 +27,10 @@ class Criterion(nn.Module):
         self.non_object_weight = non_object_weight
         class_weight = torch.ones(num_class + 1)
         class_weight[-1] = non_object_weight
-        self.register_buffer('class_weight', class_weight)
+        self.register_buffer('class_weight', class_weight, persistent=False)
         
         loss_weight = torch.tensor(loss_weight)
-        self.register_buffer('loss_weight', loss_weight)
+        self.register_buffer('loss_weight', loss_weight, persistent=False)
         
         self.losses = losses
         self.matcher = matcher

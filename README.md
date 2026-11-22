@@ -59,7 +59,6 @@
 </details>
 
 <br />
-<br />
 
 
 # 💾 AQ3D Results
@@ -128,11 +127,8 @@
 </tbody>
 </table>
 
-<br />
-
 
 # 🛠️ Installation
-
 We provide a ready-to-use [Dockerfile](docker/Dockerfile) with all required dependencies (CUDA 12.8, PyTorch 2.7.1, spconv, FlashAttention, Pointcept, segmentator, etc.) together with a matching [devcontainer configuration](.devcontainer/devcontainer.json) for VS Code. If you have the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) and the NVIDIA Container Toolkit installed, simply open the repository in VS Code and select **"Reopen in Container"** — this builds the image and drops you into a fully configured, GPU-enabled environment. Alternatively, build and run the image manually:
 ```bash
 docker build -t aq3d -f docker/Dockerfile .
@@ -145,15 +141,11 @@ This repository depends on the [ScanNet](https://github.com/ScanNet/ScanNet) too
 git submodule update --init
 ```
 
-<br />
-
 
 # 🗄️ Data
-
 AQ3D is trained and evaluated on [ScanNetV2/ScanNet200](http://www.scan-net.org/) and [ScanNet++V2](https://kaldir.vc.in.tum.de/scannetpp/). Both datasets require registering with the respective dataset authors to obtain download access, after which the preprocessing scripts below convert the raw scans into the point cloud format (coordinates, colors, normals, semantic/instance labels) expected by the dataloaders, and compute an over-segmentation with [Segmentator](https://github.com/ScanNet/ScanNet/tree/master/Segmentator) that is used for superpoint pooling/grouping.
 
 ## ScanNetV2 and ScanNet200
-
 Copy the raw dataset into `data/scannet/raw` and run the commands below. The first pair of commands preprocesses the standard 20-class ScanNetV2 benchmark into `data/scannet/processed`; the second pair preprocesses the same scans with the 200-class ScanNet200 label set into `data/scannet/processed200`. In both cases, `segmentator` is run afterwards on the preprocessed data to compute the superpoints:
 ```bash
 python -m datasets.scannet.scannet_3d_preprocessing preprocess \
@@ -169,7 +161,6 @@ python -m datasets.segmentator preprocess \
 ```
 
 ## ScanNet++V2
-
 Copy the raw dataset into `data/scannetpp/raw` and run the commands below. As with ScanNet, scans are first preprocessed into `data/scannetpp/processed` and `segmentator` is run on them to compute superpoints. Since ScanNet++ scenes are considerably larger than ScanNet scenes, they are additionally split into overlapping spatial chunks with `datasets.chunk`, written to `data/scannetpp/processed_train_chunked`, which is the data split actually used for training:
 ```bash
 python -m datasets.scannetpp.scannetpp_3d_preprocessing preprocess \
@@ -191,15 +182,11 @@ python -m datasets.chunk preprocess \
 cp ./data/scannetpp/processed/label_database.yaml ./data/scannetpp/processed_train_val_chunked/label_database.yaml
 ```
 
-<br />
-
 
 # 🏋️‍♂️ Training
-
 Training is driven by [Hydra](https://hydra.cc/) configs under [configs](configs) and launched via `src/train.py`. Below we describe how to obtain pretrained backbone weights, the available AQ3D model/data/transform combinations, and how to train the other models ([SPFormer](https://github.com/sunjiahao1999/SPFormer), [MAFT](https://github.com/JIA-Lab-research/Mask-Attention-Free-Transformer), [Relation3D](https://github.com/Howard-coder191/Relation3D)), and the sparse UNet backbone for semantic segmentation, which we ship with this codebase.
 
 ## Backbones
-
 AQ3D uses either a sparse UNet or [Volt](https://github.com/YilmazKadir/Volt) as its point cloud backbone. Both are initialized from pretrained weights before AQ3D training rather than trained from scratch; download the weights relevant to the backbone/dataset combination you want to train, as described below.
 
 ### Volt
@@ -224,7 +211,6 @@ curl -L -o weights/sparse_unet.pth https://huggingface.co/kenomo/aq3d/resolve/ma
 ## Models
 
 ### AQ3D
-
 The table below lists all AQ3D dataset/backbone combinations we support, along with the corresponding Hydra `model`, `data/datasets`, and `data/transforms` config names to substitute into the training command:
 
 | Dataset | Backbone | Batch size | Epochs | Model | Data | Transforms |
@@ -304,15 +290,11 @@ python src/train.py model=relation3d_like trainer.max_epochs=512 data.batch_size
   logger=wandb logger.wandb.project=<PROJECT-XY> +logger.wandb.name=<RUN-NAME>
 ```
 
-<br />
-
 
 # 💾 Checkpoints
-
 We release the pretrained AQ3D checkpoints corresponding to the results reported in the [AQ3D Results](#-aq3d-results) table above, one per dataset/backbone combination. Download the weight file into `weights/` (matching the `ckpt_path` used below), then run the corresponding `src/eval.py` command to reproduce our reported numbers. `data/datasets`/`data/transforms` must match the ones the checkpoint was trained with.
 
 ## AQ3D ScanNetV2
-
 **Sparse UNet as backbone:**
 ```bash
 curl -L -o weights/aq3d_scannet_spunet.pth https://huggingface.co/kenomo/aq3d/resolve/main/weights/aq3d_scannet_spunet.pth
@@ -320,7 +302,6 @@ python src/eval.py model=aqtd_scannet +weights_only=True ckpt_path='weights/aq3d
 ```
 
 ## AQ3D ScanNet200
-
 **Sparse UNet as backbone:**
 ```bash
 curl -L -o weights/aq3d_scannet200_spunet.pth https://huggingface.co/kenomo/aq3d/resolve/main/weights/aq3d_scannet200_spunet.pth
@@ -333,7 +314,6 @@ python src/eval.py model=aqtd_volt_scannet200 +weights_only=True ckpt_path='weig
 ```
 
 ## AQ3D ScanNet++V2
-
 **Sparse UNet as backbone:**
 ```bash
 curl -L -o weights/aq3d_scannetpp_spunet.pth https://huggingface.co/kenomo/aq3d/resolve/main/weights/aq3d_scannetpp_spunet.pth
@@ -344,8 +324,6 @@ python src/eval.py model=aqtd_scannetpp +weights_only=True ckpt_path='weights/aq
 curl -L -o weights/aq3d_scannetpp_volt.pth https://huggingface.co/kenomo/aq3d/resolve/main/weights/aq3d_scannetpp_volt.pth
 python src/eval.py model=aqtd_volt_scannetpp +weights_only=True ckpt_path='weights/aq3d_scannetpp_volt.pth' data/datasets=scannetpp_instance_color_normal data/transforms=scannetpp_volt data.val_dataset.data_dir="data/scannetpp/processed_train_val_chunked"
 ```
-
-<br />
 
 
 # ✍ Citation
@@ -359,8 +337,6 @@ If you find __AQ3D__ useful to your work/research, please cite:
 	doi = {https://doi.org/10.48550/arXiv.2608.30618}
 }
 ```
-
-<br />
 
 
 # 🙏 Acknowledgment

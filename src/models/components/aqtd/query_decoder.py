@@ -34,7 +34,7 @@ class QueryDecoder(nn.Module):
         query_init="feat",
         query_pos_init="adaptive",
         
-        cosine_classifier=True,
+        classifier=partial(nn.Linear),
         
         refinement_cross_attention=True,
         refinement_cross_attention_layer_indices=[1, 3, 5],
@@ -114,12 +114,14 @@ class QueryDecoder(nn.Module):
         )
         
         # out projections
+        if classifier is None:
+            classifier = nn.Linear
         self.out_norm = nn.LayerNorm(d_model)
         self.out_cls = nn.Sequential(
             nn.Linear(d_model, d_model), 
             activation_fn(), 
             nn.Dropout(dropout_head),
-            CosineClassifier(d_model, num_class + 1) if cosine_classifier else nn.Linear(d_model, num_class + 1)
+            classifier(d_model, num_class + 1)
         )
         self.out_score = nn.Sequential(
             nn.Linear(d_model, d_model), 

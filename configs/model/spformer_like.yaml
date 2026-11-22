@@ -1,17 +1,13 @@
 _target_: src.models.components.spformer_like.spformer.SPFormer
 
-in_features: ${data.features}
 mid_features: 32
 num_classes: ${data.num_classes}
 pool: "mean"
 
-ignore_label_idx: ${data.ignore_label_idx}
-grid_size: ${data.grid_size}
-
 
 backbone:
   _target_: src.models.components.spunet.spunet.SpUNet
-  in_channels: ${model.in_features}
+  in_channels: ${data.features}
   out_channels: ${model.mid_features}
   blocks: 5
   block_reps: 2
@@ -66,6 +62,7 @@ prediction:
 evaluator:
   _target_: src.evaluation.instance.InstanceEvaluator
   _partial_: True
+  ignore_label_idx: ${data.ignore_label_idx}
 
 
 criterion:

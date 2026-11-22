@@ -36,7 +36,9 @@ class MultiHeadAttention(nn.Module):
         if rel_pos_content_dim is not None:
             self.rel_pos_content_head_dim = rel_pos_content_dim // num_heads
             assert self.rel_pos_content_head_dim * num_heads == rel_pos_content_dim, "rel_pos_content_dim must be divisible by num_heads"
-            
+        else:
+            self.rel_pos_content_head_dim = None
+
         assert self.head_dim * num_heads == embed_dim, "embed_dim must be divisible by num_heads"
         assert self.v_head_dim * num_heads == self.v_dim, "v_dim must be divisible by num_heads"
         
@@ -64,6 +66,8 @@ class MultiHeadAttention(nn.Module):
         self.rel_pos_dim = rel_pos_dim
         self.rel_pos_content_dim = rel_pos_content_dim
         self.rel_n = rel_n
+        if rel_pos_bias or rel_pos_q or rel_pos_k or rel_pos_v:
+            assert rel_n is not None, "rel_n must be specified when relative position encodings are enabled"
         
         if rel_pos_bias and rel_n is not None:
             self.rel_pos_bias_table = nn.Parameter(torch.zeros((rel_n * rel_pos_dim, num_heads), **factory_kwargs))
@@ -133,12 +137,39 @@ class MultiHeadAttention(nn.Module):
         
         if key_padding_mask is None:
             key_padding_mask = torch.zeros((B, k_len), dtype=torch.bool, device=q.device)
-        
+        assert key_padding_mask.dtype == torch.bool, "key_padding_mask must be a bool tensor (True = ignore)"
+
+        # input validation (shared by all paths)
+        if attn_mask is not None:
+            assert attn_mask.dtype == torch.bool or attn_mask.is_floating_point(), "attn_mask must be a bool (True = ignore) or a float (additive) tensor"
+            assert attn_mask.shape in ((B, q_len, k_len), (B, self.num_heads, q_len, k_len)), "attn_mask shape must be (B, q_len, k_len) or (B, nhead, q_len, k_len)"
+        has_rel_tables = any(
+            table is not None
+            for table in (self.rel_pos_bias_table, self.rel_pos_q_table, self.rel_pos_k_table, self.rel_pos_v_table)
+        )
+        if has_rel_tables:
+            assert not use_native_mha, "Native MHA does not support relative position encodings"
+            assert rel_idx is not None, "rel_idx is required, since relative position encodings are enabled"
+            assert rel_idx.shape == (B, q_len, k_len, self.rel_pos_dim), "rel_idx shape must be (B, q_len, k_len, rel_pos_dim)"
+            assert rel_idx.min() >= 0 and rel_idx.max() < self.rel_n, "rel_idx values must be in [0, rel_n)"
+        else:
+            assert rel_idx is None, "rel_idx given, but no relative position encoding is enabled"
+        assert rel_q_content is None or self.rel_pos_q_table is not None, "rel_q_content given, but rel_pos_q is not enabled"
+        assert rel_k_content is None or self.rel_pos_k_table is not None, "rel_k_content given, but rel_pos_k is not enabled"
+
         ###  Using torch built-in multi-head attention
         if use_native_mha:
             if attn_mask is not None:
-                attn_mask = attn_mask.repeat_interleave(self.num_heads, dim=0)
-            
+                if attn_mask.dim() == 3: # attn_mask = [B, q_len, k_len]
+                    attn_mask = attn_mask.repeat_interleave(self.num_heads, dim=0) # (B*nhead, q_len, k_len)
+                elif attn_mask.dim() == 4: # attn_mask = [B, nhead, q_len, k_len]
+                    attn_mask = attn_mask.reshape(B * self.num_heads, q_len, k_len) # (B*nhead, q_len, k_len)
+                else:
+                    raise ValueError("attn_mask must have 3 or 4 dimensions")
+                if attn_mask.is_floating_point():
+                    # match mask types (torch deprecates mixing bool and float masks)
+                    key_padding_mask = torch.zeros_like(key_padding_mask, dtype=attn_mask.dtype).masked_fill(key_padding_mask, float('-inf'))
+
             assert self.q_proj and self.k_proj and self.v_proj, "Native MHA requires in-proj for q, k, v"
             assert self.embed_dim == self.v_dim, "Native MHA requires embed_dim == v_dim"
             assert rel_idx is None, "Native MHA does not support relative position indices"
@@ -159,7 +190,7 @@ class MultiHeadAttention(nn.Module):
                 out_proj_bias=self.out_proj.bias,
                 training=self.training,
                 key_padding_mask=key_padding_mask,
-                need_weights=True,
+                need_weights=False,
                 attn_mask=attn_mask,
                 use_separate_proj_weight=True,
                 q_proj_weight=self.q_proj_weight,
@@ -187,16 +218,15 @@ class MultiHeadAttention(nn.Module):
         if attn_mask is None:
             attn_mask = key_padding_mask
         else:
+            if attn_mask.dim() == 4:
+                # attn_mask = [B, nhead, q_len, k_len]
+                key_padding_mask = key_padding_mask.unsqueeze(1).repeat_interleave(self.num_heads, dim=1) # [B, nhead, q_len, k_len]
             if attn_mask.dtype == torch.bool:
-                assert attn_mask.shape == (B, q_len, k_len), "attn_mask shape must be (B, q_len, k_len) when dtype is bool"
+                assert attn_mask.shape == key_padding_mask.shape, "bool attn_mask shape must be (B, q_len, k_len) or (B, nhead, q_len, k_len)"
                 attn_mask = attn_mask.logical_or(key_padding_mask)
-                # attn_mask.dim() == 3
             else:
-                if attn_mask.dim() == 4:
-                    # attn_mask = [B, nhead, q_len, k_len]
-                    key_padding_mask = key_padding_mask.unsqueeze(1).repeat_interleave(self.num_heads, dim=1) # [B, nhead, q_len, k_len]
                 attn_mask = attn_mask.masked_fill(key_padding_mask, float('-inf'))
-                # attn_mask.dim() == 3 or 4
+            # attn_mask.dim() == 3 or 4
                 
         if attn_mask.dim() == 3: # attn_mask = [B, q_len, k_len]
             attn_mask = attn_mask.repeat_interleave(self.num_heads, dim=0)  # (B*nhead, q_len, k_len)
@@ -278,7 +308,7 @@ class MultiHeadAttention(nn.Module):
             r_idx = rel_idx.unsqueeze(0).permute(0, 1, 2, 4, 3).contiguous().expand(self.num_heads, -1, -1, -1, -1) # (nhead, B, q_len, rel_pos_dim, k_len)
             attn_pos_bias_query = torch.gather(q_dot_prod_table, dim=4, index=r_idx) # (nhead, B, q_len, rel_pos_dim, k_len)
             attn_pos_bias_query = attn_pos_bias_query.sum(dim=3) # (nhead, B, q_len, k_len)
-            attn_pos_bias += attn_pos_bias_query.reshape(B * self.num_heads, q_len, k_len)
+            attn_pos_bias += attn_pos_bias_query.transpose(0, 1).reshape(B * self.num_heads, q_len, k_len) # (B*nhead, q_len, k_len)
         
         # key relative position bias
         if self.rel_pos_k_table is not None and rel_idx is not None:
@@ -302,7 +332,7 @@ class MultiHeadAttention(nn.Module):
             r_idx = rel_idx.unsqueeze(0).permute(0, 1, 3, 4, 2).contiguous().expand(self.num_heads, -1, -1, -1, -1) # (nhead, B, k_len, rel_pos_dim, q_len)
             attn_pos_bias_key = torch.gather(k_dot_prod_table, dim=4, index=r_idx) # (nhead, B, k_len, rel_pos_dim, q_len)
             attn_pos_bias_key = attn_pos_bias_key.sum(dim=3) # (nhead, B, k_len, q_len)
-            attn_pos_bias += attn_pos_bias_key.permute(0, 1, 3, 2).reshape(B * self.num_heads, q_len, k_len) # (B*nhead, q_len, k_len)
+            attn_pos_bias += attn_pos_bias_key.permute(1, 0, 3, 2).reshape(B * self.num_heads, q_len, k_len) # (B*nhead, q_len, k_len)
         
         
         attn_output_weights = torch.baddbmm(

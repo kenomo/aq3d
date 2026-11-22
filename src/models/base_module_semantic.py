@@ -10,7 +10,6 @@ class BaseModuleSemantic(BaseModule, ABC):
 
     def __init__(
         self,
-        in_features: int,
         out_features: int,
         num_classes: int,
         criterion: torch.nn.CrossEntropyLoss,
@@ -21,10 +20,10 @@ class BaseModuleSemantic(BaseModule, ABC):
     ) -> None:
         super().__init__(**kwargs)
 
-        self.in_features = in_features
         self.out_features = out_features
         self.num_classes = num_classes
         self.criterion = criterion
+        self.ignore_label_idx = ignore_label_idx
         
         self.acc = Accuracy(task="multiclass", num_classes=self.num_classes, ignore_index=ignore_label_idx, average="macro")
         self.miou = JaccardIndex(task="multiclass", num_classes=self.num_classes, ignore_index=ignore_label_idx, average="macro")

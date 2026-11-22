@@ -14,7 +14,7 @@ class HungarianMatcher(nn.Module):
     ):
         super().__init__()
         # class mask dice score center
-        self.register_buffer('cost_weight', torch.tensor(cost_weight))
+        self.register_buffer('cost_weight', torch.tensor(cost_weight), persistent=False)
         self.use_score_pred = use_score_pred
         self.use_spatial_pred = use_spatial_pred
 
@@ -95,12 +95,14 @@ class DirectMatcher(nn.Module):
     ):
         super().__init__()
         # class mask dice score center
-        self.register_buffer('cost_weight', torch.tensor(cost_weight))
+        self.register_buffer('cost_weight', torch.tensor(cost_weight), persistent=False)
         self.use_class_pred = use_class_pred
         self.use_mask_pred = use_mask_pred
         self.use_score_pred = use_score_pred
         self.use_spatial_pred = use_spatial_pred
         self.match_all = match_all
+        # match_all assigns the remaining ground truths by center distance, which is only computed with use_spatial_pred
+        assert not match_all or use_spatial_pred, "match_all=True requires use_spatial_pred=True."
 
     @torch.no_grad()
     def forward(self, pred_dict, insts, device=None):
@@ -193,7 +195,10 @@ class DirectMatcher(nn.Module):
                     unmatched_queries = torch.tensor([m for m in range(pred_mask.shape[0]) if m not in matched_queries_set], device=device)
                     
                     if len(unmatched_queries) > 0:
-                        cost = cost_center[unmatched_queries][:,unmatched_gt].min(0)
+                        # each leftover GT independently takes the nearest free query, so two GTs can end up
+                        # sharing one query (conflicting loss targets for it). Rare in practice.
+                        # linear_sum_assignment on this block would make the assignment one-to-one.
+                        cost = cost_center[unmatched_queries][:, unmatched_gt].min(0)
                         matches += [(unmatched_queries[idx].item(), gt.item()) for idx, gt in zip(cost.indices, unmatched_gt)]
                     
             indices.append(

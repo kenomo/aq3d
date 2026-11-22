@@ -77,7 +77,8 @@ class EMAWeightAveraging(Callback):
         if pending is None or self._average_model is None:
             return
         if "average_model" in pending:
-            self._average_model.load_state_dict(pending["average_model"])
+            average_state = {k: v for k, v in pending["average_model"].items() if not k.startswith("module.criterion.")}
+            self._average_model.load_state_dict(average_state)
         self._pending_state = None
 
     def _tensors(self, module: torch.nn.Module):

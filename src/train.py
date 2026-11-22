@@ -5,6 +5,7 @@ import hydra
 import lightning as L
 import rootutils
 from lightning import Callback, LightningDataModule, LightningModule, Trainer
+from lightning.pytorch.callbacks import LearningRateMonitor
 from lightning.pytorch.loggers import Logger
 from omegaconf import DictConfig, OmegaConf
 
@@ -68,6 +69,11 @@ def train(cfg: DictConfig) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     log.info("Instantiating loggers...")
     logger: List[Logger] = instantiate_loggers(cfg.get("logger"))
 
+    # LearningRateMonitor raises a MisconfigurationException when the trainer has no logger
+    if not logger and any(isinstance(cb, LearningRateMonitor) for cb in callbacks):
+        log.warning("No logger configured! Removing LearningRateMonitor callback...")
+        callbacks = [cb for cb in callbacks if not isinstance(cb, LearningRateMonitor)]
+
     float32_matmul_precision = cfg.trainer.get("float32_matmul_precision", "highest")
     if "float32_matmul_precision" in cfg.trainer:
         del cfg.trainer.float32_matmul_precision
@@ -91,7 +97,9 @@ def train(cfg: DictConfig) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     if cfg.get("train"):
         torch.set_float32_matmul_precision(float32_matmul_precision)
         log.info("Starting training!")
-        trainer.fit(model=model, datamodule=datamodule, ckpt_path=cfg.get("ckpt_path"))
+        # checkpoints written by this code base contain pickled hyperparameters (omegaconf containers,
+        # partials, modules) and cannot be loaded with torch's default weights_only=True
+        trainer.fit(model=model, datamodule=datamodule, ckpt_path=cfg.get("ckpt_path"), weights_only=False)
 
     train_metrics = trainer.callback_metrics
 
@@ -101,7 +109,7 @@ def train(cfg: DictConfig) -> Tuple[Dict[str, Any], Dict[str, Any]]:
         if ckpt_path == "":
             log.warning("Best ckpt not found! Using current weights for testing...")
             ckpt_path = None
-        trainer.test(model=model, datamodule=datamodule, ckpt_path=ckpt_path)
+        trainer.test(model=model, datamodule=datamodule, ckpt_path=ckpt_path, weights_only=False)
         log.info(f"Best ckpt path: {ckpt_path}")
 
     test_metrics = trainer.callback_metrics

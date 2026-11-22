@@ -8,8 +8,9 @@ from src.utils.encoding import rle_decode
 
 class InstanceEvaluator(object):
 
-    def __init__(self, label_database, num_workers=-1, min_region_sizes=[100]):
-        pass
+    def __init__(self, label_database, num_workers=-1, min_region_sizes=[100], ignore_label_idx=-1):
+        # ignore_label_idx: value of `instance_ids_mask` for points without a (valid) instance (void)
+        self.ignore_label_idx = ignore_label_idx
         
         self.ious = np.append(0.25, np.arange(0.5, 0.95, 0.05))
         self.min_region_sizes = np.array(min_region_sizes)
@@ -33,7 +34,7 @@ class InstanceEvaluator(object):
         pred2gt = deepcopy(self.label_dict)
 
         # mask of void labels
-        void_mask = sample["instance_data"].instance_ids_mask == -1
+        void_mask = sample["instance_data"].instance_ids_mask == self.ignore_label_idx
 
         # init gt2pred
         for gt_label_id, instance_ids in zip(sample["instance_data"].labels, sample["instance_data"].instance_ids):
@@ -140,11 +141,10 @@ class InstanceEvaluator(object):
                 # make list of visited predictions based on uuids
                 pred_visited = {}
                 for m in matches:
-                    for p in matches[m]["pred2gt"]:
-                        for label in self.label_list:
-                            for p in matches[m]["pred2gt"][label]:
-                                if "uuid" in p:
-                                    pred_visited[p["uuid"]] = False
+                    for label in self.label_list:
+                        for p in matches[m]["pred2gt"][label]:
+                            if "uuid" in p:
+                                pred_visited[p["uuid"]] = False
 
                 # go through the labels
                 for li, label in enumerate(self.label_list):

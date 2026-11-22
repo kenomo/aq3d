@@ -115,10 +115,10 @@ class NotCollate:
         return ret
     
     def cuda(self, *args, **kwargs):
-        self.to("cuda", *args, **kwargs)
+        return self.to("cuda", *args, **kwargs)
 
     def cpu(self, *args, **kwargs):
-        self.to("cpu", *args, **kwargs)
+        return self.to("cpu", *args, **kwargs)
         
     def numpy(self, *args, **kwargs):
         ret = NotCollate()

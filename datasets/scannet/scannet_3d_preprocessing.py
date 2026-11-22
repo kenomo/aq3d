@@ -71,8 +71,6 @@ class Scannet3DPreprocessing(BasePreprocessing):
             database_path = self.processed_dir / f"{mode}_database.yaml"
             self._save_yaml(database_path, database)
 
-        self.fix_bugs_in_labels(self.processed_dir / "train_database.yaml")
-
     def create_label_database_200(self):
         
         from datasets.scannet.ScanNet.BenchmarkScripts.ScanNet200.scannet200_constants import (
@@ -236,42 +234,6 @@ class Scannet3DPreprocessing(BasePreprocessing):
         sample = save_data(processed_filepath, sample, "data", data)
         
         return sample
-
-    def fix_bugs_in_labels(self, database_path: str):
-        if not self.scannet200:
-            
-            wrong_labels = {
-                "scene0270_00": 50,
-                "scene0270_02": 50,
-                "scene0384_00": 149,
-            }
-            
-            database = self._load_yaml(database_path)
-            
-            for scene, wrong_label in wrong_labels.items():
-                sample = None
-                for s in database:
-                    if s["name"] == scene:
-                        sample = s
-                        break
-                
-                if sample is None:
-                    logger.warning(f"Scene {scene} not found in database.")
-                    continue
-                
-                data = np.load(self.processed_dir / sample["filepath_data"])
-                faces = np.load(self.processed_dir / sample["filepath_faces"])
-                labels = data[:, 9].astype(np.int32)
-
-                logger.info(f"Fixed {scene} with wrong label {wrong_label}.")
-                logger.info(f"There are {(labels == wrong_label).sum()} points with wrong label {wrong_label}.")
-
-                mask = labels != wrong_label
-                data = data[mask]
-                faces = faces[np.all(~np.isin(faces, np.where(labels == wrong_label)), axis=1), :]
-                
-                np.save(self.processed_dir / sample["filepath_data"], data)
-                np.save(self.processed_dir / sample["filepath_faces"], faces)
                 
 
 if __name__ == "__main__":

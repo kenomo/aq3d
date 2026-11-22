@@ -13,14 +13,12 @@ class BaseInstanceFormer(BaseInstancePrediction):
         self,
         backbone,
         decoder: nn.Module,
-        in_features: int,
         mid_features: int,
         pool: str = "mean",
         **kwargs: Any
     ) -> None:
         super().__init__(**kwargs)
 
-        self.in_features = in_features
         self.pool = pool
         
         self.backbone = backbone
@@ -95,17 +93,6 @@ class BaseInstanceFormer(BaseInstancePrediction):
                 batch["batched_superpoint"], dim=0)
             
             feat = self.pool_mlp(torch.cat([feat_mean, feat_max], dim=-1))
-        elif self.pool == "std":
-            feat_orig = feat.clone()
-            
-            feat_mean = scatter_mean(feat_orig, batch["batched_superpoint"], dim=0)
-            scores = self.pool_attn(feat)
-            weights = scatter_softmax(scores, batch["batched_superpoint"], dim=0)
-            feat_weighted = scatter_sum(feat * weights, batch["batched_superpoint"], dim=0)
-                        
-            feat_std = scatter_std(feat, batch["batched_superpoint"], dim=0)
-            
-            feat = torch.cat([feat_mean, feat_weighted, feat_std], dim=-1)
         else:
             raise ValueError(f"Unknown pool type: {self.pool}")
         

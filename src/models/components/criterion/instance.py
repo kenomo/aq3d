@@ -33,7 +33,7 @@ class Criterion(nn.Module):
         self.non_object_weight = non_object_weight
         class_weight = torch.ones(num_class + 1)
         class_weight[-1] = non_object_weight
-        self.register_buffer('class_weight', class_weight)
+        self.register_buffer('class_weight', class_weight, persistent=False)
         
         have_individual_loss_weights = torch.tensor([True if hasattr(w, '__iter__') else False for w in loss_weight])
         if have_individual_loss_weights.any():
@@ -46,7 +46,7 @@ class Criterion(nn.Module):
             weights = torch.tensor(weights) # [num_losses, num_layer]
         else:
             weights = torch.tensor(loss_weight) # [num_losses]
-        self.register_buffer('loss_weight', weights)
+        self.register_buffer('loss_weight', weights, persistent=False)
         
         self.losses = losses        
         self.matcher = matcher
@@ -324,9 +324,8 @@ class Criterion(nn.Module):
     def forward(self, pred_dict, batch, current_epoch=0):
         
         self.device = self.class_weight.device
-        
-        num_layer = len(pred_dict["aux_outputs"]) + 1 if "aux_outputs" in pred_dict else 1
-        loss, log_dict = self.get_loss(pred_dict, batch, current_epoch=current_epoch, layer_i=num_layer - 1)
+
+        loss, log_dict = self.get_loss(pred_dict, batch, current_epoch=current_epoch, layer_i=-1)
 
         if self.use_layer_loss and "aux_outputs" in pred_dict:
             for i, aux_outputs in enumerate(pred_dict["aux_outputs"]):

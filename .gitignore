@@ -1,7 +1,7 @@
-weights/
-!weights/.gitkeep
-data/
-!data/.gitkeep
+/weights/*
+!/weights/.gitkeep
+/data/*
+!/data/.gitkeep
 logs/**
 
 # Byte-compiled / optimized / DLL files

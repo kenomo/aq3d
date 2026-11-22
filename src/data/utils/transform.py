@@ -7,6 +7,8 @@ from src.data.utils.instances import Instances
 from pointcept.datasets.transform import index_operator
 import torch_geometric
 from torch_scatter import scatter_mean, scatter_add
+import scipy.interpolate as interpolate
+import scipy.ndimage as ndimage
 
 
 # Adapted from https://github.com/pointcept/pointcept
@@ -88,6 +90,44 @@ class SkewCoord(object):
                 if "normal" in data_dict:
                     data_dict["normal"] = np.matmul(data_dict["normal"], shear_matrix)
                     
+        return data_dict
+    
+    
+class ElasticDistortion(object):
+    def __init__(self, distortion_params=[0.12, 0.8]):
+        # distortion_params: [granularity, magnitude] in meters
+        # granularity: spacing of the noise grid, magnitude: scale of the displacement
+        self.granularity, self.magnitude = distortion_params
+        assert self.granularity > 0, f"granularity must be > 0, got {self.granularity}"
+
+    def __call__(self, data_dict):
+        """Elastic distortion (from point group, SPFormer)
+
+        Works directly on the metric "coord": the noise grid is built in meters.
+        """
+
+        xyz = data_dict["coord"]
+
+        blur0 = np.ones((3, 1, 1)).astype('float32') / 3
+        blur1 = np.ones((1, 3, 1)).astype('float32') / 3
+        blur2 = np.ones((1, 1, 3)).astype('float32') / 3
+
+        # number of noise grid nodes per axis
+        bb = (np.abs(xyz).max(0) // self.granularity).astype(np.int32) + 3
+        noise = [np.random.randn(bb[0], bb[1], bb[2]).astype('float32') for _ in range(3)]
+        noise = [ndimage.convolve(n, blur0, mode='constant', cval=0) for n in noise]
+        noise = [ndimage.convolve(n, blur1, mode='constant', cval=0) for n in noise]
+        noise = [ndimage.convolve(n, blur2, mode='constant', cval=0) for n in noise]
+        noise = [ndimage.convolve(n, blur0, mode='constant', cval=0) for n in noise]
+        noise = [ndimage.convolve(n, blur1, mode='constant', cval=0) for n in noise]
+        noise = [ndimage.convolve(n, blur2, mode='constant', cval=0) for n in noise]
+        ax = [np.linspace(-(b - 1) * self.granularity, (b - 1) * self.granularity, b) for b in bb]
+        interp = [interpolate.RegularGridInterpolator(ax, n, bounds_error=0, fill_value=0) for n in noise]
+
+        def g(xyz_):
+            return np.hstack([i(xyz_)[:, None] for i in interp])
+
+        data_dict["coord"] = xyz + g(xyz) * self.magnitude
         return data_dict
 
 
@@ -231,4 +271,17 @@ class GridSample(pointcept.datasets.transform.GridSample):
         if self.return_grid_coord:
             data_dict["coord_grid"] = grid_coord[idx_unique]
                     
+        return data_dict
+    
+    
+class GridSuperpoint(object):
+    def __init__(self, patch_size=0.5, key="coord"):
+        self.patch_size = patch_size
+        self.key = key
+
+    def __call__(self, data_dict):
+        if self.key in data_dict.keys():
+            grid_coord = np.floor(data_dict[self.key] / np.array(self.patch_size)).astype(int)
+            hash_key = GridSample.ravel_hash_vec(grid_coord)
+            _, data_dict["superpoint"] = np.unique(hash_key, return_inverse=True)
         return data_dict

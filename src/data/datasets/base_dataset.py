@@ -19,7 +19,6 @@ class BaseDataset(Dataset, ABC):
         data_dir: str,
         split: str = "train",
         task: str = "semantic_segmentation",
-        prepare: bool = False,
         ignore_label_idx: int = -1,
         load_keys: list = None,
         collect_keys: list = None,
@@ -63,19 +62,8 @@ class BaseDataset(Dataset, ABC):
         self.keys += self.grid_pool_majority_index_keys if self.grid_pool_majority_index_keys is not None else []
         self.keys = list(set(self.keys)) # unique keys
         
-        self._data = []
-        
         # load database for split
-        if self.split == "train_val":
-            # if split is train_val, load both train and val databases
-            for s in ["train", "val"]:
-                if not (self.data_dir / f"{s}_database.yaml").exists():
-                    raise RuntimeError(f"Generate {self.data_dir}/{s}_database.yaml first")
-                self._data.extend(self._load_yaml(self.data_dir / f"{s}_database.yaml"))
-        else:
-            if not (self.data_dir / f"{self.split}_database.yaml").exists():
-                raise RuntimeError(f"Generate {self.data_dir}/{self.split}_database.yaml first")
-            self._data.extend(self._load_yaml(self.data_dir / f"{self.split}_database.yaml"))
+        self._data = self._load_split_database()
 
         # load label_database
         if not (self.data_dir / "label_database.yaml").exists():
@@ -102,6 +90,16 @@ class BaseDataset(Dataset, ABC):
     def _load_yaml(filepath):
         with open(filepath, "r") as f:
             return yaml.load(f, Loader=yaml.FullLoader)       
+
+    def _load_split_database(self):
+        # <split>_database.yaml, train_val loads both the train and val database
+        data = []
+        for split in (["train", "val"] if self.split == "train_val" else [self.split]):
+            path = self.data_dir / f"{split}_database.yaml"
+            if not path.exists():
+                raise RuntimeError(f"Generate {path} first")
+            data.extend(self._load_yaml(path))
+        return data
 
     def get_instances(self, data_dict: Dict[str, Any]) -> Instances:
         # data_dict["coord*full"], data_dict["instance"], data_dict["label"], data_dict["superpoint"]
