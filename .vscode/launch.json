@@ -259,5 +259,29 @@
             "justMyCode": false
         },
 
+
+        {
+            "name": "AQ3D S3DIS Train",
+            "type": "debugpy",
+            "request": "launch",
+            "console": "integratedTerminal",
+            "python": "/opt/conda/bin/python",
+            "cwd": "${workspaceFolder}",
+            "program": "src/train.py",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}",
+                "CUDA_LAUNCH_BLOCKING": "1",
+                "TORCH_USE_CUDA_DSA": "1"
+            },
+            "args": [
+                // "debug=default",
+                "debug=limit",
+                "data/datasets=s3dis_instance_coord_color_normal",
+                "data/transforms=s3dis",
+                "model=aqtd_s3dis",
+            ],
+            "justMyCode": false
+        },
+
     ]
 }

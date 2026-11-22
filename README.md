@@ -127,6 +127,36 @@
 </tbody>
 </table>
 
+<table><thead>
+  <tr>
+    <th></th>
+    <th></th>
+    <th colspan="2" style="text-align: center;">Area 5</th>
+    <th colspan="2" style="text-align: center;">6-fold</th>
+    <th style="text-align: left;">Weights</th>
+  </tr>
+  <tr>
+    <th>Dataset</th>
+    <th>Backbone</th>
+    <th style="text-align: center;">AP@50</th>
+    <th style="text-align: center;">AP@25</th>
+    <th style="text-align: center;">AP@50</th>
+    <th style="text-align: center;">AP@25</th>
+    <th></th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td>S3DIS</td>
+    <td>Sparse UNet (44M)</td>
+    <td style="text-align: center;">71.5</td>
+    <td style="text-align: center;">77.4</td>
+    <td style="text-align: center;">77.4</td>
+    <td style="text-align: center;">83.8</td>
+    <td style="text-align: left;"><a href="https://huggingface.co/kenomo/aq3d/resolve/main/weights/aq3d_s3dis_spunet.pth">aq3d_s3dis_spunet_val_area_5.pth</a></td>
+  </tr>
+</tbody>
+</table>
+
 
 # 🛠️ Installation
 We provide a ready-to-use [Dockerfile](docker/Dockerfile) with all required dependencies (CUDA 12.8, PyTorch 2.7.1, spconv, FlashAttention, Pointcept, segmentator, etc.) together with a matching [devcontainer configuration](.devcontainer/devcontainer.json) for VS Code. If you have the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) and the NVIDIA Container Toolkit installed, simply open the repository in VS Code and select **"Reopen in Container"** — this builds the image and drops you into a fully configured, GPU-enabled environment. Alternatively, build and run the image manually:
@@ -143,7 +173,7 @@ git submodule update --init
 
 
 # 🗄️ Data
-AQ3D is trained and evaluated on [ScanNetV2/ScanNet200](http://www.scan-net.org/) and [ScanNet++V2](https://kaldir.vc.in.tum.de/scannetpp/). Both datasets require registering with the respective dataset authors to obtain download access, after which the preprocessing scripts below convert the raw scans into the point cloud format (coordinates, colors, normals, semantic/instance labels) expected by the dataloaders, and compute an over-segmentation with [Segmentator](https://github.com/ScanNet/ScanNet/tree/master/Segmentator) that is used for superpoint pooling/grouping.
+AQ3D is trained and evaluated on [ScanNetV2/ScanNet200](http://www.scan-net.org/), [ScanNet++V2](https://kaldir.vc.in.tum.de/scannetpp/) and [S3DIS](https://docs.google.com/forms/d/e/1FAIpQLScDimvNMCGhy_rmBA2gHfDu3naktRm6A8BPwAWWDv-Uhm6Shw/viewform?c=0&w=1). All datasets require registering with the respective dataset authors to obtain download access, after which the preprocessing scripts below convert the raw scans into the point cloud format (coordinates, colors, normals, semantic/instance labels) expected by the dataloaders. For ScanNetV2/ScanNet200 and ScanNet++, an over-segmentation is additionally computed with [Segmentator](https://github.com/ScanNet/ScanNet/tree/master/Segmentator) and used for superpoint pooling/grouping; for S3DIS, superpoints are generated on the fly instead (see [S3DIS](#s3dis)).
 
 ## ScanNetV2 and ScanNet200
 Copy the raw dataset into `data/scannet/raw` and run the commands below. The first pair of commands preprocesses the standard 20-class ScanNetV2 benchmark into `data/scannet/processed`; the second pair preprocesses the same scans with the 200-class ScanNet200 label set into `data/scannet/processed200`. In both cases, `segmentator` is run afterwards on the preprocessed data to compute the superpoints:
@@ -181,6 +211,22 @@ python -m datasets.chunk preprocess \
     --modes="('train', 'val', 'test')" --copy="('test')"
 cp ./data/scannetpp/processed/label_database.yaml ./data/scannetpp/processed_train_val_chunked/label_database.yaml
 ```
+
+## S3DIS
+Download `Stanford3dDataset_v1.2.zip` and extract it into `data/s3dis/raw`, so that the six areas are located at `data/s3dis/raw/Stanford3dDataset_v1.2/Area_<1-6>`. The raw data needs two fixes before preprocessing: one annotation file contains a stray control character that breaks parsing, and one annotation file is duplicated, which would otherwise be read as an additional wall instance:
+```bash
+sed -i '323474s/\x10//' "./data/s3dis/raw/Stanford3dDataset_v1.2/Area_5/office_19/Annotations/ceiling_1.txt"
+rm "./data/s3dis/raw/Stanford3dDataset_v1.2/Area_5/office_36/Annotations/wall_3 (1).txt"
+```
+Then run the preprocessing, which merges the per-instance annotation files of each room into one point cloud with the 13 S3DIS classes and writes one folder and one database file (`Area_<1-6>_database.yaml`) per area into `data/s3dis/processed`:
+```bash
+python -m datasets.s3dis.s3dis_3d_preprocessing preprocess \
+    --raw_dir="./data/s3dis/raw/Stanford3dDataset_v1.2" --processed_dir="./data/s3dis/processed"
+```
+S3DIS differs from the ScanNet datasets:
+- **Normals** are estimated from the points during preprocessing (Open3D, 30 nearest neighbors).
+- **Superpoints:** The `s3dis` transforms build the superpoints on the fly as grid patches with an edge length of 15 cm (`data.transforms.patch_size`).
+- **Splits:** No train/val split is written during preprocessing. The area held out for validation is selected at training/evaluation time via `data.val_area` (see [AQ3D](#aq3d)).
 
 
 # 🏋️‍♂️ Training
@@ -220,6 +266,7 @@ The table below lists all AQ3D dataset/backbone combinations we support, along w
 | ScanNet200 | Volt | 4 | 384 | `aqtd_volt_scannet200` | `scannet200_instance_color_normal` | `scannet_spformer_like` |
 | ScanNet++V2 | Sparse UNet | 4 | 512 |  `aqtd_scannetpp` | `scannetpp_instance_coord_color_normal` | `scannetpp_spformer_like` |
 | ScanNet++V2 | Volt | 8 | 384 | `aqtd_volt_scannetpp` | `scannetpp_instance_color_normal` | `scannetpp_volt` |
+| S3DIS | Sparse UNet | 4 | 256 | `aqtd_s3dis` | `s3dis_instance_coord_color_normal` | `s3dis` |
 
 Replace `<model>`, `<data>`, `<transforms>`, `<batch_size>` and `<epochs>` with the values from the table above, and `<PROJECT-XY>`/`<RUN-NAME>` with your [Weights & Biases](https://wandb.ai/) project and run name to launch training:
 ```bash
@@ -252,6 +299,17 @@ When using [Volt](https://github.com/YilmazKadir/Volt) as a backbone, add gradie
 +trainer.gradient_clip_val=10.0
 +trainer.gradient_clip_algorithm="norm"
 ```
+
+On S3DIS, one area is held out for validation and the remaining five areas are used for training. The held-out area defaults to Area 5 and is changed with the flag below; for 6-fold cross-validation, train one model per area:
+```bash
+data.val_area=<1-6>
+```
+To evaluate a trained S3DIS checkpoint on its held-out area, pass the same `data.val_area` to `src/eval.py`:
+```bash
+python src/eval.py model=aqtd_s3dis ckpt_path=<CKPT-PATH> data.val_area=5 \
+  data/datasets=s3dis_instance_coord_color_normal data/transforms=s3dis
+```
+For training S3DIS, we initialized AQ3D from the ScanNetV2 AQ3D checkpoint (`aq3d_scannet_spunet.pth`, see [AQ3D ScanNetV2](#aq3d-scannetv2) for the download).
 
 ### Sparse UNet (semantic segmentation as pre-training)
 To obtain the "Sparse UNet for AQ3D" backbone weights referenced above, the sparse UNet is first pretrained on *semantic segmentation of superpoints* (second following command) on ScanNet. The task includes the superpoint pooling mechanism as used in AQ3D.
@@ -323,6 +381,12 @@ python src/eval.py model=aqtd_scannetpp +weights_only=True ckpt_path='weights/aq
 ```bash
 curl -L -o weights/aq3d_scannetpp_volt.pth https://huggingface.co/kenomo/aq3d/resolve/main/weights/aq3d_scannetpp_volt.pth
 python src/eval.py model=aqtd_volt_scannetpp +weights_only=True ckpt_path='weights/aq3d_scannetpp_volt.pth' data/datasets=scannetpp_instance_color_normal data/transforms=scannetpp_volt data.val_dataset.data_dir="data/scannetpp/processed_train_val_chunked"
+```
+
+## AQ3D S3DIS
+```bash
+curl -L -o weights/aq3d_s3dis_spunet_val_area_5.pth https://huggingface.co/kenomo/aq3d/resolve/main/weights/aq3d_s3dis_spunet.pth
+python src/eval.py model=aqtd_s3dis +weights_only=True ckpt_path='weights/aq3d_s3dis_spunet_val_area_5.pth' data/datasets=s3dis_instance_coord_color_normal data/transforms=s3dis data.val_area=5
 ```
 
 

@@ -1,0 +1,62 @@
+# @package data.transforms
+
+# edge length (m) of the grid patches used as superpoints
+patch_size: 0.15
+
+train:
+  - _target_: pointcept.datasets.transform.GridSample
+    grid_size: 0.01
+    mode: "train"
+
+  # generate superpoints
+  - _target_: src.data.utils.transform.GridSuperpoint
+    patch_size: ${data.transforms.patch_size}
+    key: "coord"
+
+  - _target_: pointcept.datasets.transform.ShufflePoint
+  - _target_: src.data.utils.transform.MeanCoord
+  - _target_: src.data.utils.transform.NormalizeColor
+    min: -1.0
+    max: 1.0
+
+  - _target_: src.data.utils.transform.SingleChromaticJitter
+    std: 0.1
+
+  - _target_: src.data.utils.spformer.transform.CoordAugmentation
+
+  # "coord_rigid" is grid sampled -> used as a feature
+  - _target_: src.data.utils.transform.Copy
+    key: "coord"
+    to: "coord_rigid"
+  # "coord_full" is not grid_sampled -> used for center-/pos-related computations
+  - _target_: src.data.utils.transform.Copy
+    key: "coord"
+    to: "coord_full"
+  # "coord" goes through elastic distortion and is used to derive coord_grid
+
+  - _target_: src.data.utils.transform.ElasticDistortion
+    distortion_params: [0.12, 0.8]
+  - _target_: src.data.utils.transform.ElasticDistortion
+    distortion_params: [0.4, 3.2]
+
+  - _target_: src.data.utils.transform.MeanCoord
+  - _target_: pointcept.datasets.transform.SphereCrop
+    point_max: 500000
+    mode: "random"
+
+val:
+  # generate superpoints
+  - _target_: src.data.utils.transform.GridSuperpoint
+    patch_size: ${data.transforms.patch_size}
+    key: "coord"
+
+  - _target_: src.data.utils.transform.MeanCoord
+  - _target_: src.data.utils.transform.NormalizeColor
+    min: -1.0
+    max: 1.0
+
+  - _target_: src.data.utils.transform.Copy
+    key: "coord"
+    to: "coord_full"
+
+test: ${data.transforms.val}

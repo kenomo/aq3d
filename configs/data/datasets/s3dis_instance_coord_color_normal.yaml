@@ -1,0 +1,62 @@
+# @package data
+
+grid_size: 0.02
+num_classes: 13
+features: 9
+# validation (and test) area, the remaining areas are used for training
+val_area: 5
+
+base_dataset: &base_dataset
+  _target_: src.data.datasets.s3dis.S3DIS
+  val_area: ${data.val_area}
+  data_dir: ${paths.data_dir}/s3dis/processed
+  task: "instance_segmentation"
+  ignore_label_idx: ${data.ignore_label_idx}
+  grid_size: ${data.grid_size}
+  instance_keys:
+    - "spatials"
+
+train_dataset:
+  <<: *base_dataset
+  split: train
+  transforms: ${data.transforms.train}
+  collect_keys:
+    - "coord_full"
+    - "coord_grid"
+    - "superpoint"
+    - "instance_data"
+    - "inverse"
+  feat_keys:
+    - "coord_rigid"
+    - "color"
+    - "normal"
+  index_valid_keys:
+    - "color"
+    - "coord"
+    - "coord_rigid"
+    - "coord_full"
+    - "superpoint"
+    - "instance"
+    - "label"
+    - "normal"
+
+val_dataset:
+  <<: *base_dataset
+  split: val
+  transforms: ${data.transforms.val}
+  collect_keys:
+    - "coord_full"
+    - "coord_grid"
+    - "superpoint"
+    - "instance_data"
+    - "inverse"
+  feat_keys:
+    - "coord"
+    - "color"
+    - "normal"
+  grid_pool_mean_index_keys:
+    - "color"
+    - "coord"
+    - "normal"
+
+test_dataset: null
