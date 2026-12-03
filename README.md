@@ -20,7 +20,9 @@
   [![pytorch](https://img.shields.io/badge/PyTorch-2.7.1%2B-red)](https://pytorch.org/get-started/locally/)
   [![lightning](https://img.shields.io/badge/PyTorch--Lightning-792EE5?style=flat&logo=lightning&logoColor=white)](https://lightning.ai/)
   [![hydra](https://img.shields.io/badge/Config-Hydra_1.3-89b8cd)](https://hydra.cc/)
-
+  <br />
+  [![Demo](https://img.shields.io/badge/HuggingFace-Demo-yellow)](https://huggingface.co/spaces/kenomo/aq3d-instance-segmentation)
+  
   </div>
 
 </div>
@@ -30,6 +32,14 @@
 
 # 📢 News
 
+<details>
+<summary>Demo: try AQ3D in your browser on Hugging Face Spaces</summary>
+<p align="left">
+  <a href="https://huggingface.co/spaces/hugging-apps/aq3d-instance-segmentation">
+    <img src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-md.svg" alt="Open in Hugging Face Spaces">
+  </a>
+</p>
+</details>
 <details>
 <summary>ScanNetV2 Benchmark: AQ3D achieves mAP: 65.6 and AP@50: 83.4 (screenshots from August 26, 2026)</summary>
 <p align="center">
