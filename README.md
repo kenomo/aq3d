@@ -35,7 +35,7 @@
 <details>
 <summary>Demo: try AQ3D in your browser on Hugging Face Spaces</summary>
 <p align="left">
-  <a href="https://huggingface.co/spaces/hugging-apps/aq3d-instance-segmentation">
+  <a href="https://huggingface.co/spaces/kenomo/aq3d-instance-segmentation">
     <img src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-md.svg" alt="Open in Hugging Face Spaces">
   </a>
 </p>
